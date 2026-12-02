@@ -201,6 +201,46 @@ it('truncates long output keeping the end', function (): void {
         ->and(strlen((string) $run?->output))->toBeLessThanOrEqual(100 + strlen("[… truncated …]\n"));
 });
 
+it('reads only the kept tail of a large output file', function (): void {
+    $event = $this->schedule->command('inspire')->everyMinute();
+    $this->inspector->decorate($this->schedule);
+    $this->recorder->starting($event);
+
+    $chunk = str_repeat('x', 1024 * 1024);
+    $handle = fopen($event->output, 'wb');
+    for ($i = 0; $i < 32; $i++) {
+        fwrite($handle, $chunk);
+    }
+    fwrite($handle, 'END');
+    fclose($handle);
+    unset($chunk);
+
+    $event->exitCode = 0;
+    gc_collect_cycles();
+    $before = memory_get_usage();
+    memory_reset_peak_usage();
+
+    $run = $this->recorder->finished($event, 0.1);
+
+    expect(memory_get_peak_usage() - $before)->toBeLessThan(8 * 1024 * 1024)
+        ->and($run?->output)->toStartWith('[… truncated …]')
+        ->and($run?->output)->toEndWith('END')
+        ->and(strlen((string) $run?->output))->toBe(64 * 1024 + strlen("[… truncated …]\n"))
+        ->and(File::exists($event->output))->toBeFalse();
+});
+
+it('keeps an output of exactly max_output bytes untouched', function (): void {
+    config()->set('chronoview.record.max_output', 10);
+    $event = $this->schedule->command('inspire')->everyMinute();
+    $this->inspector->decorate($this->schedule);
+    File::put($event->output, '0123456789');
+
+    $this->recorder->starting($event);
+    $event->exitCode = 0;
+
+    expect($this->recorder->finished($event, 0.1)?->output)->toBe('0123456789');
+});
+
 it('does not close a running run started on a different host', function (): void {
     $event = $this->schedule->command('inspire')->everyFiveMinutes();
     $task = $this->recorder->resolveTask($event);
