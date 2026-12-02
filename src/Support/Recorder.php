@@ -251,13 +251,28 @@ final class Recorder
             return null;
         }
 
-        $content = (string) file_get_contents((string) $event->output);
-        @unlink((string) $event->output);
+        $path = (string) $event->output;
+        $max = max(0, (int) config('chronoview.record.max_output', 64 * 1024));
+        $size = (int) @filesize($path);
+        $truncated = $size > $max;
+        $content = '';
 
-        $max = (int) config('chronoview.record.max_output', 64 * 1024);
+        // Only the kept tail is read: the output of a task can be far larger than memory_limit.
+        $handle = @fopen($path, 'rb');
 
-        if (strlen($content) > $max) {
-            $content = self::TRUNCATED_PREFIX . substr($content, -$max);
+        if ($handle !== false) {
+            if ($truncated) {
+                fseek($handle, $size - $max);
+            }
+
+            $content = (string) stream_get_contents($handle, $max);
+            fclose($handle);
+        }
+
+        @unlink($path);
+
+        if ($truncated) {
+            $content = self::TRUNCATED_PREFIX . $content;
         }
 
         return $content === '' ? null : $content;

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Grazulex\ChronoView\Facades\ChronoView;
+use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Gate;
 
@@ -36,6 +38,20 @@ it('allows listed emails and denies the others', function (): void {
 
     $this->actingAs($admin)->get('/chronoview')->assertOk();
     $this->actingAs($other)->get('/chronoview')->assertForbidden();
+});
+
+it('ignores a listed email that the user has not verified', function (): void {
+    config()->set('chronoview.auth.allowed_emails', 'ops@example.com');
+    $user = new class extends User implements MustVerifyEmail
+    {
+        use MustVerifyEmailTrait;
+    };
+
+    $this->actingAs($user->forceFill(['email' => 'ops@example.com', 'email_verified_at' => null]))
+        ->get('/chronoview')->assertForbidden();
+
+    $this->actingAs((clone $user)->forceFill(['email' => 'ops@example.com', 'email_verified_at' => now()]))
+        ->get('/chronoview')->assertOk();
 });
 
 it('requires authentication when an allow-list is configured, even in local', function (): void {

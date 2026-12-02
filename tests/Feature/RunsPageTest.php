@@ -68,3 +68,8 @@ it('shows the exception of a failed run', function (): void {
         ->assertSee('/app/foo.php(12)')
         ->assertSee('No output captured');
 });
+
+it('ignores a non-string status filter', function (): void {
+    $this->get('/chronoview/runs?status[]=failed')->assertOk();
+    $this->get('/chronoview/runs?status[a]=b')->assertOk();
+});
