@@ -52,6 +52,7 @@ ChronoView is open in the `local` environment and returns 403 everywhere else un
 3. **An allow-list of emails, no code needed** — in `.env`:
    `CHRONOVIEW_ALLOWED_EMAILS=jms@example.com,ops@example.com`
    The visitor must be authenticated (default guard, or `CHRONOVIEW_GUARD`) with a listed email — this also applies in `local`.
+   If your user model implements `MustVerifyEmail`, the email must also be verified.
 
 Unauthenticated visitors get a 403 (not a login redirect), like Horizon.
 

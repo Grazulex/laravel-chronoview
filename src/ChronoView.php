@@ -7,6 +7,7 @@ namespace Grazulex\ChronoView;
 use Closure;
 use Grazulex\ChronoView\Enums\RunStatus;
 use Grazulex\ChronoView\Models\TaskRun;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +38,12 @@ final class ChronoView
 
         if ($allowed !== []) {
             $user = Auth::guard(config('chronoview.auth.guard'))->user();
+
+            // An address the user has not proven to own (MustVerifyEmail) does not count.
+            if ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()) {
+                return false;
+            }
+
             $email = is_object($user) && isset($user->email) ? mb_strtolower((string) $user->email) : null;
 
             return $email !== null && in_array($email, $allowed, true);
