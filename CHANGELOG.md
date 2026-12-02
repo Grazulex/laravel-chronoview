@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0](https://github.com/Grazulex/laravel-chronoview/releases/tag/v0.4.0) (2026-12-02)
+
+### Security
+
+- Captured task output is read from its kept tail only, so a huge output can no longer exhaust memory and stop the other tasks of the minute.
+- The `allowed_emails` dashboard allow-list requires a verified email when the user model implements `MustVerifyEmail`.
+
+### Fixed
+
+- A status or health filter sent as an array is ignored instead of causing a 500 error.
+- With `record.max_output = 0`, only the truncation marker is kept.
+
 ## [0.2.0](https://github.com/Grazulex/laravel-chronoview/releases/tag/v0.2.0) (2026-10-08)
 
 ### Changed
