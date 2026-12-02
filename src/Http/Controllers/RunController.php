@@ -13,7 +13,8 @@ final class RunController
 {
     public function index(Request $request): View
     {
-        $filter = RunStatus::tryFrom((string) $request->query('status', ''));
+        $status = $request->query('status');
+        $filter = is_string($status) ? RunStatus::tryFrom($status) : null;
 
         $runs = TaskRun::query()->with('task')
             ->select(['id', 'task_id', 'status', 'trigger', 'expected_at', 'started_at', 'finished_at', 'duration_ms', 'exit_code', 'hostname'])

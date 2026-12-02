@@ -140,3 +140,7 @@ it('computes a true median duration for an even number of runs', function (): vo
         ->assertOk()
         ->assertSee('250 ms');
 });
+
+it('ignores a non-string health filter', function (): void {
+    $this->get('/chronoview/tasks?health[]=healthy')->assertOk();
+});

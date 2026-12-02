@@ -16,7 +16,8 @@ final class TaskController
 {
     public function index(Request $request): View
     {
-        $filter = Health::tryFrom((string) $request->query('health', ''));
+        $health = $request->query('health');
+        $filter = is_string($health) ? Health::tryFrom($health) : null;
 
         $allRows = MonitoredTask::query()->orderBy('name')->get()
             ->map(fn (MonitoredTask $task): array => [
